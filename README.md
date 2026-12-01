@@ -55,6 +55,8 @@ Run `flowpilot:install` again during deployment, or commit the folder. The comma
 /public/vendor/flowpilot
 ```
 
+With zero-downtime deploys that create a new release folder each time (Envoyer, Deployer, Forge), keep `public/vendor/flowpilot` in a shared folder and symlink it into each release, so the editor is downloaded once instead of on every deploy.
+
 ## Usage
 
 Add a text column for the diagram. SVG files grow with the drawing, so use `longText` on MySQL:
@@ -115,8 +117,8 @@ php artisan vendor:publish --tag=flowpilot-config
 
 ```php
 return [
-    'version' => '32.7.10',
-    'checksum' => '104ca6c6...',
+    'version' => env('FLOWPILOT_DRAWIO_VERSION'),
+    'checksum' => env('FLOWPILOT_DRAWIO_CHECKSUM'),
     'download_url' => 'https://github.com/jgraph/drawio/releases/download/v{version}/draw.war',
     'path' => 'vendor/flowpilot/drawio',
     'url' => env('FLOWPILOT_EDITOR_URL'),
@@ -124,7 +126,14 @@ return [
 ];
 ```
 
-To move to another draw.io release, change `version` and set `checksum` to the SHA-256 of that release's `draw.war`, then run `php artisan flowpilot:install`.
+With `version` empty, `flowpilot:install` uses the draw.io release this version of FlowPilot was tested with, and package updates bring newer releases. To pin another release, set its version and the SHA-256 of its `draw.war`, then run the command again:
+
+```dotenv
+FLOWPILOT_DRAWIO_VERSION=32.7.10
+FLOWPILOT_DRAWIO_CHECKSUM=104ca6c64479a0306b9e0d6c53df1e6f76de287758bd616b1cb0d2c29ae95ac3
+```
+
+The command refuses to install without a checksum unless you pass `--no-verify`. It also refuses to replace a folder it did not install.
 
 To skip the local install and load the editor from your own draw.io server, or from the public embed service, set the URL:
 
@@ -144,6 +153,10 @@ FLOWPILOT_STEALTH=false
 
 The templates ship with the editor, so the gallery itself loads from your server. With stealth off, a few optional features, such as Google Fonts or images inserted by URL, can load from outside when a user picks them.
 
+### Content Security Policy
+
+If your app sends a Content Security Policy, allow the editor in `frame-src` (your own origin, or the host in `FLOWPILOT_EDITOR_URL`) and data URIs in `img-src` for the previews. Otherwise the editor and the previews stay blank.
+
 ### What works in the editor
 
 Everything draw.io does locally: every shape library, styles, layers, multiple pages, automatic layouts, Mermaid import, exporting to PNG, JPEG, SVG and XML, and printing, which also covers saving as PDF from the browser. Features that depend on draw.io's own cloud, such as saving to Google Drive or real-time collaboration, are not available, because the diagram is saved on your record instead.
@@ -154,7 +167,7 @@ Everything draw.io does locally: every shape library, styles, layers, multiple p
 php artisan vendor:publish --tag=flowpilot-translations
 ```
 
-The draw.io interface uses the app locale, such as `pt_BR` for Brazilian Portuguese.
+The draw.io interface uses the app locale. Regional locales fall back to the language draw.io ships, such as `es` for `es_ES`, except `pt_BR` and `zh_TW`, which draw.io translates separately.
 
 ## Testing
 
@@ -172,7 +185,9 @@ See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 ## Security
 
-See [SECURITY.md](.github/SECURITY.md).
+Previews are rendered as images, so scripts inside a stored SVG never run in your panel. The editor itself runs in an iframe on your own domain, as draw.io needs to read its files. If users you do not trust can save diagrams that your admins later open, serve the editor from a separate subdomain or your own draw.io server and point `FLOWPILOT_EDITOR_URL` at it, so a flaw in draw.io cannot reach the panel's session.
+
+To report a vulnerability, see [SECURITY.md](.github/SECURITY.md).
 
 ## Credits
 

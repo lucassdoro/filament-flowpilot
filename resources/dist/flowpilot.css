@@ -2,16 +2,17 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    min-height: 10rem;
     padding: 1rem;
-    border: 1px dashed rgb(0 0 0 / 0.15);
+    border: 1px dashed var(--gray-300, rgb(209 213 219));
     border-radius: 0.5rem;
-    background-color: #fff;
+    background-color: var(--color-white, #fff);
     overflow: auto;
 }
 
 .dark .fi-flowpilot-preview {
-    border-color: rgb(255 255 255 / 0.15);
-    background-color: rgb(255 255 255 / 0.05);
+    border-color: var(--gray-700, rgb(55 65 81));
+    background-color: var(--gray-900, rgb(17 24 39));
 }
 
 .fi-flowpilot-preview-image {
@@ -21,13 +22,21 @@
 
 .fi-flowpilot-empty,
 .fi-flowpilot-missing {
-    margin: 0;
     font-size: 0.875rem;
-    color: rgb(107 114 128);
+    color: var(--gray-500, rgb(107 114 128));
+}
+
+.dark .fi-flowpilot-empty,
+.dark .fi-flowpilot-missing {
+    color: var(--gray-400, rgb(156 163 175));
+}
+
+.fi-flowpilot-empty {
+    margin: 0;
 }
 
 .fi-flowpilot-missing {
-    margin-top: 0.5rem;
+    margin: 0.5rem 0 0;
 }
 
 .fi-flowpilot-actions {
@@ -41,7 +50,31 @@
     position: fixed;
     inset: 0;
     z-index: 100;
-    background-color: #fff;
+    background-color: var(--color-white, #fff);
+}
+
+.dark .fi-flowpilot-overlay {
+    background-color: var(--gray-950, rgb(3 7 18));
+}
+
+.fi-flowpilot-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--gray-300, rgb(209 213 219));
+    border-radius: 0.5rem;
+    background-color: var(--color-white, #fff);
+    color: var(--gray-950, rgb(3 7 18));
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.dark .fi-flowpilot-close {
+    border-color: var(--gray-700, rgb(55 65 81));
+    background-color: var(--gray-900, rgb(17 24 39));
+    color: var(--color-white, #fff);
 }
 
 .fi-flowpilot-frame {

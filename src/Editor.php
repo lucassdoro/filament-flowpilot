@@ -6,6 +6,12 @@ use Illuminate\Support\Str;
 
 class Editor
 {
+    public const VERSION = '32.7.10';
+
+    public const CHECKSUM = '104ca6c64479a0306b9e0d6c53df1e6f76de287758bd616b1cb0d2c29ae95ac3';
+
+    protected const REGIONAL_LANGUAGES = ['pt-br', 'zh-tw'];
+
     public static function url(): string
     {
         $query = http_build_query([
@@ -35,11 +41,31 @@ class Editor
 
     public static function path(): string
     {
-        return trim(config('flowpilot.path'), '/');
+        return trim((string) config('flowpilot.path'), '/');
+    }
+
+    public static function version(): string
+    {
+        return config('flowpilot.version') ?: static::VERSION;
+    }
+
+    public static function checksum(): ?string
+    {
+        if (filled(config('flowpilot.version'))) {
+            return config('flowpilot.checksum');
+        }
+
+        return static::CHECKSUM;
     }
 
     public static function language(): string
     {
-        return Str::of(app()->getLocale())->replace('_', '-')->lower()->toString();
+        $language = Str::of(app()->getLocale())->replace('_', '-')->lower()->toString();
+
+        if (in_array($language, static::REGIONAL_LANGUAGES, true)) {
+            return $language;
+        }
+
+        return Str::before($language, '-');
     }
 }

@@ -30,10 +30,31 @@ it('uses a custom editor url when configured', function () {
         ->and(Editor::isAvailable())->toBeTrue();
 });
 
-it('passes the app locale to the editor', function () {
-    app()->setLocale('pt_BR');
+it('passes the app locale to the editor in a form draw.io has', function (string $locale, string $language) {
+    app()->setLocale($locale);
 
-    expect(Editor::language())->toBe('pt-br');
+    expect(Editor::language())->toBe($language);
+})->with([
+    ['pt_BR', 'pt-br'],
+    ['zh_TW', 'zh-tw'],
+    ['es_ES', 'es'],
+    ['en', 'en'],
+]);
+
+it('uses the bundled release unless another one is pinned', function () {
+    expect(Editor::version())->toBe(Editor::VERSION)
+        ->and(Editor::checksum())->toBe(Editor::CHECKSUM);
+
+    config(['flowpilot.version' => '30.0.0', 'flowpilot.checksum' => 'abc']);
+
+    expect(Editor::version())->toBe('30.0.0')
+        ->and(Editor::checksum())->toBe('abc');
+});
+
+it('adds the embed parameters to a custom url without a query string', function () {
+    config(['flowpilot.url' => 'https://drawio.example.test']);
+
+    expect(Editor::url())->toStartWith('https://drawio.example.test?embed=1');
 });
 
 it('is available only after the editor is installed', function () {
@@ -50,6 +71,7 @@ it('accepts only svg diagrams exported by the editor', function (mixed $value, b
     'exported svg' => [diagramSvg(), true],
     'leading whitespace' => ["\n".diagramSvg(), true],
     'svg without diagram' => ['<svg xmlns="http://www.w3.org/2000/svg"></svg>', false],
+    'svg with diagram after other markup' => ['<p></p><svg content="x"></svg>', false],
     'raw xml' => ['<mxfile><diagram/></mxfile>', false],
     'null' => [null, false],
     'array' => [['svg'], false],

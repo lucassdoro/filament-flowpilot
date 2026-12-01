@@ -3,79 +3,126 @@
 namespace LucasDoro\FlowPilot\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use LucasDoro\FlowPilot\Editor;
 use RuntimeException;
+use Throwable;
 use ZipArchive;
 
 class InstallEditorCommand extends Command
 {
-    protected $signature = 'flowpilot:install {--force : Reinstall even when this version is already installed}';
+    protected const MARKER = '.flowpilot-version';
+
+    protected $signature = 'flowpilot:install
+        {--force : Reinstall even when this version is already installed}
+        {--no-verify : Install even when no checksum is configured}';
 
     protected $description = 'Download the draw.io editor into the public directory';
 
     public function handle(): int
     {
-        $version = (string) config('flowpilot.version');
-        $target = public_path(Editor::path());
-        $marker = $target.'/.flowpilot-version';
-
-        if (! $this->option('force') && is_file($marker) && trim(File::get($marker)) === $version) {
-            $this->components->info("draw.io {$version} is already installed.");
-
-            return self::SUCCESS;
-        }
-
+        $version = Editor::version();
         $archive = tempnam(sys_get_temp_dir(), 'flowpilot');
+        $staging = null;
 
         try {
+            $target = $this->target();
+
+            if (! $this->option('force') && $this->isInstalled($target, $version)) {
+                $this->components->info("draw.io {$version} is already installed.");
+
+                return self::SUCCESS;
+            }
+
             $this->components->task("Downloading draw.io {$version}", fn () => $this->download($version, $archive));
             $this->verify($archive);
-            $this->components->task('Extracting the editor', fn () => $this->extract($archive, $target));
-        } catch (RuntimeException $exception) {
+
+            $staging = dirname($target).'/.flowpilot-'.Str::random(8);
+            $this->components->task('Extracting the editor', fn () => $this->extract($archive, $staging));
+            File::put($staging.'/'.static::MARKER, $version);
+
+            $this->replace($target, $staging);
+        } catch (Throwable $exception) {
             $this->components->error($exception->getMessage());
 
             return self::FAILURE;
         } finally {
             File::delete($archive);
+
+            if ($staging) {
+                File::deleteDirectory($staging);
+            }
         }
 
-        File::put($marker, $version);
-
-        $this->components->info('draw.io '.$version.' installed in public/'.Editor::path().'.');
+        $this->components->info("draw.io {$version} installed in public/".Editor::path().'.');
 
         return self::SUCCESS;
+    }
+
+    protected function target(): string
+    {
+        if (Editor::path() === '') {
+            throw new RuntimeException('Set flowpilot.path to a folder inside the public directory.');
+        }
+
+        $target = public_path(Editor::path());
+
+        if (File::isDirectory($target) && ! is_file($target.'/'.static::MARKER) && ! File::isEmptyDirectory($target)) {
+            throw new RuntimeException('public/'.Editor::path().' already exists and was not installed by FlowPilot.');
+        }
+
+        return $target;
+    }
+
+    protected function isInstalled(string $target, string $version): bool
+    {
+        if (! is_file($target.'/index.html') || ! is_file($target.'/'.static::MARKER)) {
+            return false;
+        }
+
+        return trim(File::get($target.'/'.static::MARKER)) === $version;
     }
 
     protected function download(string $version, string $archive): void
     {
         $url = str_replace('{version}', $version, (string) config('flowpilot.download_url'));
-        $response = Http::timeout(300)->get($url);
+
+        try {
+            $response = Http::connectTimeout(15)->timeout(600)->sink($archive)->get($url);
+        } catch (ConnectionException $exception) {
+            throw new RuntimeException("Could not download {$url}: {$exception->getMessage()}");
+        }
 
         if ($response->failed()) {
             throw new RuntimeException("Could not download {$url} (HTTP {$response->status()}).");
         }
-
-        File::put($archive, $response->body());
     }
 
     protected function verify(string $archive): void
     {
-        $checksum = config('flowpilot.checksum');
+        $checksum = Editor::checksum();
 
-        if (blank($checksum)) {
+        if (blank($checksum) && $this->option('no-verify')) {
             $this->components->warn('No checksum configured, skipping verification.');
 
             return;
         }
 
-        if (! hash_equals(strtolower($checksum), hash_file('sha256', $archive))) {
+        if (blank($checksum)) {
+            throw new RuntimeException('No checksum configured. Set flowpilot.checksum, or pass --no-verify to install without one.');
+        }
+
+        $hash = hash_file('sha256', $archive);
+
+        if ($hash === false || ! hash_equals(strtolower($checksum), $hash)) {
             throw new RuntimeException('The downloaded file does not match the configured checksum.');
         }
     }
 
-    protected function extract(string $archive, string $target): void
+    protected function extract(string $archive, string $staging): void
     {
         $zip = new ZipArchive;
 
@@ -93,29 +140,44 @@ class InstallEditorCommand extends Command
             }
         }
 
-        $staging = $target.'.tmp';
-        File::deleteDirectory($staging);
         File::ensureDirectoryExists($staging);
-
-        $extracted = $zip->extractTo($staging, $entries);
+        $extracted = $entries !== [] && $zip->extractTo($staging, $entries);
         $zip->close();
 
         if (! $extracted || ! is_file($staging.'/index.html')) {
-            File::deleteDirectory($staging);
-
             throw new RuntimeException('The archive does not contain the draw.io editor.');
         }
+    }
 
-        File::deleteDirectory($target);
-        File::moveDirectory($staging, $target);
+    protected function replace(string $target, string $staging): void
+    {
+        $backup = File::isDirectory($target) ? $target.'.old-'.Str::random(8) : null;
+
+        if ($backup && ! File::moveDirectory($target, $backup)) {
+            throw new RuntimeException('Could not move the current editor out of public/'.Editor::path().'.');
+        }
+
+        if (! File::moveDirectory($staging, $target)) {
+            if ($backup && ! File::moveDirectory($backup, $target)) {
+                throw new RuntimeException("Could not move the new editor into place. The previous editor is in {$backup}.");
+            }
+
+            throw new RuntimeException('Could not move the new editor into public/'.Editor::path().'.');
+        }
+
+        if ($backup && ! File::deleteDirectory($backup)) {
+            $this->components->warn("Could not remove the previous editor from {$backup}.");
+        }
     }
 
     protected function isPublicEntry(string $name): bool
     {
-        if (str_contains($name, '..') || str_starts_with($name, '/')) {
+        $segments = explode('/', str_replace('\\', '/', $name));
+
+        if (str_starts_with($name, '/') || in_array('..', $segments, true)) {
             return false;
         }
 
-        return ! str_starts_with($name, 'WEB-INF/') && ! str_starts_with($name, 'META-INF/');
+        return ! in_array($segments[0], ['WEB-INF', 'META-INF'], true);
     }
 }

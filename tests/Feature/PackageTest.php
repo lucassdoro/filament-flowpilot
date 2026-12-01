@@ -3,8 +3,8 @@
 use Filament\Support\Facades\FilamentAsset;
 
 it('ships the editor config', function () {
-    expect(config('flowpilot.version'))->toBe('32.7.10')
-        ->and(config('flowpilot.checksum'))->toHaveLength(64)
+    expect(config('flowpilot.version'))->toBeNull()
+        ->and(config('flowpilot.checksum'))->toBeNull()
         ->and(config('flowpilot.path'))->toBe('vendor/flowpilot/drawio')
         ->and(config('flowpilot.url'))->toBeNull()
         ->and(config('flowpilot.stealth'))->toBeTrue();

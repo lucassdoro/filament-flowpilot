@@ -7,14 +7,15 @@ return [
     | draw.io release
     |--------------------------------------------------------------------------
     |
-    | The release that `php artisan flowpilot:install` downloads. When you
-    | change the version, update the SHA-256 checksum of its draw.war too.
+    | Leave these empty to install the release this version of FlowPilot was
+    | tested with, so package updates keep the editor current. To pin another
+    | release, set its version and the SHA-256 checksum of its draw.war.
     |
     */
 
-    'version' => '32.7.10',
+    'version' => env('FLOWPILOT_DRAWIO_VERSION'),
 
-    'checksum' => '104ca6c64479a0306b9e0d6c53df1e6f76de287758bd616b1cb0d2c29ae95ac3',
+    'checksum' => env('FLOWPILOT_DRAWIO_CHECKSUM'),
 
     'download_url' => 'https://github.com/jgraph/drawio/releases/download/v{version}/draw.war',
 

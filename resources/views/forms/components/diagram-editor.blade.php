@@ -15,10 +15,12 @@
             editorUrl: @js($getEditorUrl()),
             title: @js(__('flowpilot::flowpilot.editor_title')),
             fileName: @js(strip_tags((string) $getLabel())),
+            clearConfirmation: @js(__('flowpilot::flowpilot.clear_confirmation')),
+            closeLabel: @js(__('flowpilot::flowpilot.close')),
         })"
         {{ $getExtraAttributeBag()->class(['fi-flowpilot-diagram-editor']) }}
     >
-        <div class="fi-flowpilot-preview" style="min-height: {{ min($height, 160) }}px">
+        <div class="fi-flowpilot-preview">
             <img
                 x-show="hasDiagram"
                 x-bind:src="previewSrc"
@@ -39,6 +41,7 @@
                         color="gray"
                         icon="heroicon-m-pencil-square"
                         size="sm"
+                        aria-haspopup="dialog"
                         x-on:click="open()"
                     >
                         <span x-text="hasDiagram ? @js(__('flowpilot::flowpilot.edit')) : @js(__('flowpilot::flowpilot.create'))"></span>
@@ -58,17 +61,5 @@
                 <p class="fi-flowpilot-missing">{{ __('flowpilot::flowpilot.not_installed') }}</p>
             @endif
         @endunless
-
-        <template x-teleport="body">
-            <div
-                x-show="isOpen"
-                x-ref="overlay"
-                x-cloak
-                class="fi-flowpilot-overlay"
-                role="dialog"
-                aria-modal="true"
-                aria-label="{{ __('flowpilot::flowpilot.editor_title') }}"
-            ></div>
-        </template>
     </div>
 </x-dynamic-component>
