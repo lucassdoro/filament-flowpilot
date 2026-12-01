@@ -1,0 +1,162 @@
+# FlowPilot
+
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/lucassdoro/filament-flowpilot.svg)](https://packagist.org/packages/lucassdoro/filament-flowpilot)
+[![Tests](https://github.com/lucassdoro/filament-flowpilot/actions/workflows/tests.yml/badge.svg)](https://github.com/lucassdoro/filament-flowpilot/actions/workflows/tests.yml)
+[![Total Downloads](https://img.shields.io/packagist/dt/lucassdoro/filament-flowpilot.svg)](https://packagist.org/packages/lucassdoro/filament-flowpilot)
+[![License](https://img.shields.io/packagist/l/lucassdoro/filament-flowpilot.svg)](LICENSE.md)
+
+The full draw.io editor as a Filament form field, served from your own app.
+
+FlowPilot lets your users draw flowcharts, decision trees, org charts, family trees or any other diagram inside a Filament form. The diagram is saved on the record as an SVG with the drawing embedded, so it can be shown anywhere and opened again for editing. The editor runs from your public directory, and nothing is sent to an outside server.
+
+![Diagram shown on a record](https://raw.githubusercontent.com/lucassdoro/filament-flowpilot/main/art/view.png)
+
+## Features
+
+- `DiagramEditor` form field that opens draw.io in a full-screen overlay, with every shape library, template and export it ships with.
+- `DiagramEntry` infolist entry that shows the saved diagram.
+- One text column per diagram. The stored SVG keeps the editable drawing inside it.
+- Self-hosted editor installed by an artisan command, pinned to a release and verified by checksum.
+- Follows the panel's dark mode and the app locale.
+- Previews are rendered as images, so scripts inside an SVG never run.
+- English and Brazilian Portuguese translations.
+
+![Editing a diagram](https://raw.githubusercontent.com/lucassdoro/filament-flowpilot/main/art/editor.png)
+
+## Requirements
+
+- PHP 8.2 or higher (8.3 for Laravel 13) with the `zip` extension
+- Laravel 11, 12 or 13
+- Filament 4.13 or higher, or Filament 5
+
+## Installation
+
+```bash
+composer require lucassdoro/filament-flowpilot
+```
+
+Download the editor into `public/vendor/flowpilot/drawio` (about 140 MB unpacked) and publish the Filament assets:
+
+```bash
+php artisan flowpilot:install
+php artisan filament:assets
+```
+
+Run `flowpilot:install` again during deployment, or commit the folder. The command does nothing when the configured version is already installed. Add the folder to `.gitignore` if you install it on deploy:
+
+```gitignore
+/public/vendor/flowpilot
+```
+
+## Usage
+
+Add a text column for the diagram. SVG files grow with the drawing, so use `longText` on MySQL:
+
+```php
+$table->longText('diagram')->nullable();
+```
+
+Add the field to a form:
+
+```php
+use LucasDoro\FlowPilot\Forms\Components\DiagramEditor;
+
+public static function configure(Schema $schema): Schema
+{
+    return $schema->components([
+        TextInput::make('name')->required(),
+        DiagramEditor::make('diagram')->columnSpanFull(),
+    ]);
+}
+```
+
+And show it on a view page:
+
+```php
+use LucasDoro\FlowPilot\Infolists\Components\DiagramEntry;
+
+DiagramEntry::make('diagram')->columnSpanFull();
+```
+
+Users click **Draw diagram**, draw, and press **Save & Exit**. The record is saved when the form is submitted, like any other field.
+
+### Preview height
+
+Both components show the diagram scaled to fit, up to 320 pixels tall by default:
+
+```php
+DiagramEditor::make('diagram')->previewHeight(480);
+```
+
+### Using the diagram elsewhere
+
+The state is a plain SVG string. To show it in your own Blade views, render it as an image instead of printing it, so any script inside the file stays inert:
+
+```blade
+<img src="{{ \LucasDoro\FlowPilot\Diagram::toDataUri($process->diagram) }}" alt="">
+```
+
+The SVG can also be opened in the desktop draw.io app or on diagrams.net, because the drawing is stored inside it.
+
+## Configuration
+
+Publishing the config is optional:
+
+```bash
+php artisan vendor:publish --tag=flowpilot-config
+```
+
+```php
+return [
+    'version' => '32.7.10',
+    'checksum' => '104ca6c6...',
+    'download_url' => 'https://github.com/jgraph/drawio/releases/download/v{version}/draw.war',
+    'path' => 'vendor/flowpilot/drawio',
+    'url' => env('FLOWPILOT_EDITOR_URL'),
+];
+```
+
+To move to another draw.io release, change `version` and set `checksum` to the SHA-256 of that release's `draw.war`, then run `php artisan flowpilot:install`.
+
+To skip the local install and load the editor from your own draw.io server, or from the public embed service, set the URL:
+
+```dotenv
+FLOWPILOT_EDITOR_URL=https://embed.diagrams.net
+```
+
+The field needs nothing else. With the public service, diagrams are still saved only on your records, but the editor itself loads from diagrams.net.
+
+## Translations
+
+```bash
+php artisan vendor:publish --tag=flowpilot-translations
+```
+
+The draw.io interface uses the app locale, such as `pt_BR` for Brazilian Portuguese.
+
+## Testing
+
+```bash
+composer test
+```
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
+## Security
+
+See [SECURITY.md](.github/SECURITY.md).
+
+## Credits
+
+- [Lucas Dóro](https://github.com/lucassdoro)
+- The editor is [draw.io](https://github.com/jgraph/drawio) by JGraph, under the Apache 2.0 license. FlowPilot downloads it on install and does not redistribute it. draw.io is a trademark of JGraph Ltd, and FlowPilot is not affiliated with or endorsed by JGraph.
+
+## License
+
+The MIT License (MIT). See [LICENSE.md](LICENSE.md).
