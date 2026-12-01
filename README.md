@@ -1,3 +1,5 @@
+<div class="filament-hidden">
+
 # FlowPilot
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/lucassdoro/filament-flowpilot.svg)](https://packagist.org/packages/lucassdoro/filament-flowpilot)
@@ -5,9 +7,11 @@
 [![Total Downloads](https://img.shields.io/packagist/dt/lucassdoro/filament-flowpilot.svg)](https://packagist.org/packages/lucassdoro/filament-flowpilot)
 [![License](https://img.shields.io/packagist/l/lucassdoro/filament-flowpilot.svg)](LICENSE.md)
 
-The full draw.io editor as a Filament form field, served from your own app.
-
 ![FlowPilot](https://raw.githubusercontent.com/lucassdoro/filament-flowpilot/main/art/cover.jpg)
+
+</div>
+
+The full draw.io editor as a Filament form field, served from your own app.
 
 FlowPilot lets your users draw flowcharts, decision trees, org charts, family trees or any other diagram inside a Filament form. The diagram is saved on the record as an SVG with the drawing embedded, so it can be shown anywhere and opened again for editing. The editor runs from your public directory, and nothing is sent to an outside server.
 
