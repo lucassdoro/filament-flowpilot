@@ -37,6 +37,8 @@ jobs:
         exclude:
           - php: '8.2'
             laravel: '13.*'
+          - php: '8.2'
+            filament: '5.*'
 
     steps:
       - uses: actions/checkout@v4
