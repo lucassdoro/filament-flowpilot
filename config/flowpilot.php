@@ -33,4 +33,17 @@ return [
 
     'url' => env('FLOWPILOT_EDITOR_URL'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Stealth mode
+    |--------------------------------------------------------------------------
+    |
+    | Keeps the editor from reaching any outside server. Turn it off to show
+    | the template gallery. Some optional features, such as Google Fonts or
+    | images inserted by URL, can then load from outside when users pick them.
+    |
+    */
+
+    'stealth' => env('FLOWPILOT_STEALTH', true),
+
 ];

@@ -21,7 +21,7 @@ function encodeDataUri(svg) {
     return `data:image/svg+xml;base64,${btoa(binary)}`
 }
 
-export default function diagramEditorFormComponent({ state, editorUrl, title }) {
+export default function diagramEditorFormComponent({ state, editorUrl, title, fileName }) {
     return {
         state,
 
@@ -30,6 +30,8 @@ export default function diagramEditorFormComponent({ state, editorUrl, title }) 
         frame: null,
 
         origin: null,
+
+        isExporting: false,
 
         closesAfterExport: false,
 
@@ -102,19 +104,21 @@ export default function diagramEditorFormComponent({ state, editorUrl, title }) 
             }
 
             if (message.event === 'init') {
-                this.send({ action: 'load', xml: this.hasDiagram ? this.state : '', autosave: 0 })
+                this.send({ action: 'load', xml: this.hasDiagram ? this.state : '', title: fileName, autosave: 0 })
 
                 return
             }
 
             if (message.event === 'save') {
+                this.isExporting = true
                 this.closesAfterExport = Boolean(message.exit)
                 this.send({ action: 'export', format: 'xmlsvg', spinKey: 'saving' })
 
                 return
             }
 
-            if (message.event === 'export') {
+            if (message.event === 'export' && this.isExporting) {
+                this.isExporting = false
                 this.state = decodeDataUri(message.data)
                 this.send({ action: 'status', modified: false })
 

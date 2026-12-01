@@ -6,7 +6,8 @@ it('ships the editor config', function () {
     expect(config('flowpilot.version'))->toBe('32.7.10')
         ->and(config('flowpilot.checksum'))->toHaveLength(64)
         ->and(config('flowpilot.path'))->toBe('vendor/flowpilot/drawio')
-        ->and(config('flowpilot.url'))->toBeNull();
+        ->and(config('flowpilot.url'))->toBeNull()
+        ->and(config('flowpilot.stealth'))->toBeTrue();
 });
 
 it('registers the alpine component and stylesheet', function () {

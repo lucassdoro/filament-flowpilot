@@ -14,7 +14,7 @@ class Editor
             'spin' => 1,
             'saveAndExit' => 1,
             'noExitBtn' => 0,
-            'stealth' => 1,
+            'stealth' => config('flowpilot.stealth', true) ? 1 : 0,
             'pwa' => 0,
             'lang' => static::language(),
         ]);

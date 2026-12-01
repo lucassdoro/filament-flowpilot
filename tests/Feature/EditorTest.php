@@ -16,6 +16,13 @@ it('points to the installed editor in embed mode with external services off', fu
         ]);
 });
 
+it('can leave stealth mode to show the template gallery', function () {
+    config(['flowpilot.stealth' => false]);
+    parse_str(parse_url(Editor::url(), PHP_URL_QUERY), $query);
+
+    expect($query['stealth'])->toBe('0');
+});
+
 it('uses a custom editor url when configured', function () {
     config(['flowpilot.url' => 'https://embed.diagrams.net/?ui=min']);
 

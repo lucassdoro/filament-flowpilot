@@ -18,6 +18,7 @@ FlowPilot lets your users draw flowcharts, decision trees, org charts, family tr
 - One text column per diagram. The stored SVG keeps the editable drawing inside it.
 - Self-hosted editor installed by an artisan command, pinned to a release and verified by checksum.
 - Follows the panel's dark mode and the app locale.
+- Multiple pages per diagram, all kept when the record is saved.
 - Previews are rendered as images, so scripts inside an SVG never run.
 - English and Brazilian Portuguese translations.
 
@@ -113,6 +114,7 @@ return [
     'download_url' => 'https://github.com/jgraph/drawio/releases/download/v{version}/draw.war',
     'path' => 'vendor/flowpilot/drawio',
     'url' => env('FLOWPILOT_EDITOR_URL'),
+    'stealth' => env('FLOWPILOT_STEALTH', true),
 ];
 ```
 
@@ -125,6 +127,20 @@ FLOWPILOT_EDITOR_URL=https://embed.diagrams.net
 ```
 
 The field needs nothing else. With the public service, diagrams are still saved only on your records, but the editor itself loads from diagrams.net.
+
+### Stealth mode and templates
+
+By default the editor runs in draw.io's stealth mode, which keeps it from reaching any outside server. Stealth mode also hides the template gallery. To show it:
+
+```dotenv
+FLOWPILOT_STEALTH=false
+```
+
+The templates ship with the editor, so the gallery itself loads from your server. With stealth off, a few optional features, such as Google Fonts or images inserted by URL, can load from outside when a user picks them.
+
+### What works in the editor
+
+Everything draw.io does locally: every shape library, styles, layers, multiple pages, automatic layouts, Mermaid import, exporting to PNG, JPEG, SVG and XML, and printing, which also covers saving as PDF from the browser. Features that depend on draw.io's own cloud, such as saving to Google Drive or real-time collaboration, are not available, because the diagram is saved on your record instead.
 
 ## Translations
 

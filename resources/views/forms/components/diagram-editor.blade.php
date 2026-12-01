@@ -14,6 +14,7 @@
             state: $wire.{{ $applyStateBindingModifiers("\$entangle('{$statePath}')") }},
             editorUrl: @js($getEditorUrl()),
             title: @js(__('flowpilot::flowpilot.editor_title')),
+            fileName: @js(strip_tags((string) $getLabel())),
         })"
         {{ $getExtraAttributeBag()->class(['fi-flowpilot-diagram-editor']) }}
     >
